@@ -1,0 +1,42 @@
+{
+  "name": "@pixi-stream/gpu-texture-budget",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "imports": {
+    "#pixi-io": {
+      "pixi-stream-textures": "./dist/pixi/textureLoader.js",
+      "default": "./dist/pixi/assets.js"
+    }
+  },
+  "exports": {
+    "./texture-loader": {
+      "types": "./dist/pixi/textureLoader.d.ts",
+      "import": "./dist/pixi/textureLoader.js"
+    },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./pixi": {
+      "types": "./dist/pixi.d.ts",
+      "import": "./dist/pixi.js"
+    }
+  },
+  "scripts": {
+    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "pixi.js": "^8.21.0",
+    "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "pixi.js": "^8.21.0"
+  },
+  "dependencies": {
+    "@pixi-stream/asset-registry": "0.1.0"
+  }
+}

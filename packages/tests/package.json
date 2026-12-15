@@ -1,0 +1,16 @@
+{
+  "name": "@pixi-stream/tests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run build -w @pixi-stream/asset-registry && npm run build -w @pixi-stream/reference-counting && npm run build -w @pixi-stream/gpu-texture-budget && npm run build -w @pixi-stream/asset-loader && node --test asset-registry/*.test.mjs reference-counting/*.test.mjs gpu-texture-budget/*.test.mjs asset-loader/*.test.mjs"
+  },
+  "devDependencies": {
+    "@pixi-stream/asset-registry": "0.1.0",
+    "@pixi-stream/gpu-texture-budget": "0.1.0",
+    "pixi.js": "^8.21.0",
+    "@pixi-stream/reference-counting": "0.1.0",
+    "@pixi-stream/asset-loader": "0.1.0"
+  }
+}

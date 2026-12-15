@@ -1,0 +1,41 @@
+{
+  "name": "pixi-stream",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "audio": "node scripts/audio.mjs",
+    "predev": "npm run build:library",
+    "dev": "vite --mode ktx2-flac --host 0.0.0.0",
+    "build": "npm run build:packages && node scripts/build.mjs",
+    "pack:library": "npm run build:library && node scripts/pack-library.mjs",
+    "build:gzip": "npm run build:packages && node scripts/build.mjs --archive",
+    "build:compare": "npm run build:packages && node scripts/build.mjs --compare",
+    "test": "npm run test -w @pixi-stream/tests && node --conditions=pixi-stream-textures --experimental-strip-types --test scripts/uastc.test.mjs scripts/texture-loader.test.mjs scripts/gzip.test.mjs scripts/addressables.test.mjs scripts/game-flow.test.mjs",
+    "preview": "vite preview --mode ktx2-flac",
+    "build:library": "npm run build -w @pixi-stream/asset-registry && npm run build -w @pixi-stream/reference-counting && npm run build -w @pixi-stream/gpu-texture-budget && npm run build -w @pixi-stream/asset-loader",
+    "build:packages": "npm run build:library && tsc --noEmit",
+    "preview:png": "vite preview --mode png-mp3",
+    "preview:ktx2": "vite preview --mode ktx2-flac",
+    "addressables:build": "node --experimental-strip-types scripts/addressables.mjs build",
+    "addressables:upload": "node --experimental-strip-types scripts/addressables.mjs upload"
+  },
+  "dependencies": {
+    "@pixi-stream/asset-loader": "0.1.0",
+    "@pixi-stream/asset-registry": "0.1.0",
+    "@pixi-stream/gpu-texture-budget": "0.1.0",
+    "@pixi-stream/reference-counting": "0.1.0",
+    "fzstd": "0.1.1",
+    "pixi.js": "^8.21.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@gfx/zopfli": "^1.0.15",
+    "@gpu-tex-enc/basis": "1.16.4",
+    "typescript": "^5.9.3",
+    "vite": "^7.0.0"
+  }
+}

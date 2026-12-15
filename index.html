@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Brick Quest · GPU Texture Budget</title>
+  </head>
+  <body>
+    <div id="level-tip">Collect 3 boxes!</div>
+    <div class="hud">
+      <details class="addressables" id="addressables">
+        <summary class="addressables-heading">
+          <strong>Addressables</strong>
+          <span id="addressables-mode"></span>
+          <span class="addressables-chevron" aria-hidden="true"></span>
+        </summary>
+        <form class="addressables-body" id="addressables-form">
+          <div class="addressables-columns" aria-hidden="true">
+            <span>Group</span><span>Source</span><span>Loaded</span>
+            <span id="addressables-remote-heading" hidden>Use remote</span>
+          </div>
+          <ul class="addressable-groups" id="addressable-groups"></ul>
+          <div class="addressables-settings" id="addressables-settings" hidden>
+            <label for="addressables-url">Catalog base URL</label>
+            <div class="addressables-actions">
+              <input id="addressables-url" type="url" placeholder="https://cdn.example.com/brick/v1" autocomplete="off" />
+              <button type="submit" id="addressables-save">Save and reload</button>
+            </div>
+          </div>
+          <p id="addressables-settings-message" role="status"></p>
+        </form>
+      </details>
+      <section class="game-card" aria-label="Game controls">
+        <div class="eyebrow">PixiStream × <a href="https://kenney.nl/assets/brick-pack" target="_blank" rel="noopener noreferrer">Kenney Brick Pack</a></div>
+        <h1>Brick Quest</h1>
+        <p>Collect all the coin boxes. Move with <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>. Press <kbd>Space</kbd> to jump. You can also click the boxes.</p>
+        <div id="game-actions" class="game-actions" inert>
+          <span class="score">Coins <strong id="score">0 / 3</strong></span>
+          <button id="add-brick" disabled type="button">+ Brick</button>
+          <button id="add-color" disabled type="button">+ New color</button>
+          <button id="remove-color" type="button" disabled>− Unload color</button>
+        </div>
+        <div id="decor-control" class="decor-control" inert>
+          <label for="decor">Decor</label>
+          <select id="decor" disabled></select>
+          <button type="button" id="next-decor" aria-label="Next decoration" disabled>→</button>
+        </div>
+        <div class="game-status">
+          <div id="game-message" class="game-message" role="status" hidden></div>
+          <div id="asset-loading" class="asset-loading" role="status" hidden></div>
+        </div>
+      </section>
+      <section id="game-loader" class="level-loader" aria-labelledby="loader-title" data-phase="loading">
+        <div class="loader-panel">
+          <div class="loader-stage" aria-hidden="true">
+            <i class="loader-piece stage-foundation-left" data-loader-piece="textures"></i>
+            <i class="loader-piece stage-foundation-right" data-loader-piece="textures"></i>
+            <i class="loader-piece stage-left" data-loader-piece="textures"></i>
+            <i class="loader-piece stage-right" data-loader-piece="textures"></i>
+            <i class="loader-piece stage-middle" data-loader-piece="textures"></i>
+            <i class="loader-piece stage-high" data-loader-piece="textures"></i>
+            <i class="loader-piece stage-pickup-left" data-loader-piece="sounds"></i>
+            <i class="loader-piece stage-pickup-high" data-loader-piece="sounds"></i>
+            <i class="loader-piece stage-pickup-right" data-loader-piece="sounds"></i>
+          </div>
+          <div class="loader-header">
+            <h2 id="loader-title">Building the level</h2>
+            <p id="game-loading" role="status">Preparing the game…</p>
+          </div>
+          <progress id="loader-activity" class="loader-activity" aria-label="Loading assets"></progress>
+          <div id="loader-progress" class="loader-progress" hidden>
+            <div class="loader-progress-row">
+              <label id="loader-textures-label" for="loader-textures">Textures</label><span id="loader-texture-count">0 / 0</span>
+              <progress id="loader-textures" value="0" max="1" aria-labelledby="loader-textures-label"></progress>
+            </div>
+            <div class="loader-progress-row">
+              <label id="loader-sounds-label" for="loader-sounds">Sounds</label><span id="loader-sound-count">0 / 0</span>
+              <progress id="loader-sounds" value="0" max="1" aria-labelledby="loader-sounds-label"></progress>
+            </div>
+          </div>
+          <button id="retry-level" type="button" hidden>Retry</button>
+        </div>
+      </section>
+
+      <section class="budget-card" aria-label="Estimated scene memory">
+        <div class="card-heading"><span>Estimated scene memory</span><span class="live-dot">LIVE</span></div>
+        <div class="memory-comparison" aria-live="polite">
+          <div><small>Used</small><strong id="used">—</strong></div>
+          <div><small>Limit</small><strong id="limit">—</strong></div>
+        </div>
+        <div class="memory-breakdown"><span>Textures <strong id="texture-used">—</strong></span><span>Sprites <strong id="sprites-used">—</strong></span></div>
+        <div class="chart-heading"><span>Last 30 seconds</span><span><i class="used-key"></i>Total <i class="limit-key"></i>Limit <i class="objects-key"></i>Objects</span></div>
+        <canvas id="memory-chart" class="memory-chart" role="img" aria-label="Chart of estimated scene memory, the memory limit, and object count over the last 30 seconds"></canvas>
+        <div class="budget-meta"><span><strong id="percent">—</strong> used · <strong id="source-count">—</strong> of <strong id="catalog-size">—</strong> cached · <strong id="object-count">—</strong> objects</span><span id="budget-status"></span></div>
+        <form class="budget-control" id="budget-control">
+          <label for="budget-limit">Change limit</label>
+          <div class="budget-limit-field">
+            <input id="budget-limit" type="text" inputmode="numeric" enterkeyhint="done" value="128"
+              autocomplete="off" spellcheck="false" aria-describedby="budget-limit-unit budget-limit-error" />
+            <span id="budget-limit-unit">KiB</span>
+          </div>
+        </form>
+        <div id="budget-limit-error" class="budget-limit-error" aria-live="polite"></div>
+        <p>The estimate counts cached textures and 108 bytes per sprite. Full JS and GPU memory usage is outside the scope of this estimate.</p>
+      </section>
+    </div>
+    <div id="touch-controls" class="touch-controls" aria-label="Touch controls" inert>
+      <button id="move-left" type="button" aria-label="Move left">◀</button>
+      <button id="move-right" type="button" aria-label="Move right">▶</button>
+      <button id="jump" type="button" aria-label="Jump">↑</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
