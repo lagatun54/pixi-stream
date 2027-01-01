@@ -86,11 +86,11 @@ If a remote catalog is unavailable, open its link in Addressables and check the 
 After installing the project dependencies, start Vite with bundled assets to verify the default plan independently of any saved remote catalog settings. Open the loopback URL printed by Vite. [Project setup](brick-quest.md#run-locally)
 
 ```sh
-VITE_ADDRESSABLES_URL= VITE_ADDRESSABLES_GROUPS= npm run dev -- --host 127.0.0.1
+VITE_ADDRESSABLES_URL= VITE_ADDRESSABLES_GROUPS= bun run dev --host 127.0.0.1
 ```
 
 1. In the browser's Network panel, disable the cache, enable network throttling, and reload. Check that the loader progresses from **Building the first platforms…** to **Preparing sound effects…** to **Adding scenery…**.
 2. Expand **Addressables** after the level appears. With the default plan, `colors` loads after startup and `extras` stays at zero until you choose an extra texture. The KTX2 build can load all three platform colors from one atlas, so the file count can show `1 / 1`.
 3. Use **+ New color**, then choose **Items · exclamation box** in **Decor**. A cached color is available immediately. With a slow texture request, the short loading status appears beside the controls and play resumes when the request settles.
 4. Use **Play** on a startup sound and check that the sound group's file count stays the same.
-5. Run `npm test` for automated coverage of stage order, progress, failure recovery, and background loads. [Game flow tests](../scripts/game-flow.test.mjs)
+5. Run `bun run test` for automated coverage of stage order, progress, failure recovery, and background loads. [Game flow tests](../scripts/game-flow.test.mjs)

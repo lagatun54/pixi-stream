@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "npm run build -w @pixi-stream/asset-registry && npm run build -w @pixi-stream/reference-counting && npm run build -w @pixi-stream/gpu-texture-budget && npm run build -w @pixi-stream/asset-loader && node --test asset-registry/*.test.mjs reference-counting/*.test.mjs gpu-texture-budget/*.test.mjs asset-loader/*.test.mjs"
+    "test": "bun run --cwd ../.. build:library && bun test --isolate ."
   },
   "devDependencies": {
     "@pixi-stream/asset-registry": "0.1.0",

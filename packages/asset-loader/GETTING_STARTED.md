@@ -4,17 +4,17 @@ This example shows a player as soon as its texture is ready, then preloads a bon
 
 ## Install
 
-Use Node.js 22.22.3 or a compatible version for this Vite 7 example. Start in an empty directory containing `pixi-stream-asset-loader-0.1.0.tgz`. If you already have a Vite project, skip initialization and use its existing development tools.
+Use Bun 1.5 or later for this Vite 7 example. Start in an empty directory. If you already have a Vite project, skip initialization and use its existing development tools.
 
 ```sh
-npm init -y
-npm install ./pixi-stream-asset-loader-0.1.0.tgz "pixi.js@^8.21.0"
-npm install --save-dev vite@7 typescript@5.9
+bun init -y
+bun add pixi-stream "pixi.js@^8.21.0"
+bun add --dev vite@7 typescript@5.9
 ```
 
-Keep the archive at the same relative path in your project so teammates and CI can run `npm ci`. To produce the archive from a PixiStream checkout, run `npm ci` and `npm run pack:library` at the repository root. The command writes the archive to `.build/library/`.
+For the local archive follow the [installation instructions](README.md) and use its scoped import.
 
-The package exports ES modules and TypeScript declarations. Import from `@pixi-stream/asset-loader`. The package includes its three internal dependencies. PixiJS is a peer dependency shared with your app.
+The package exports ES modules and TypeScript declarations. Import from `pixi-stream`. The package includes its three internal dependencies. PixiJS is a peer dependency shared with your app.
 
 ## Create the example
 
@@ -40,7 +40,7 @@ Create `main.ts` next to it.
 import { Application, Sprite, type Texture } from 'pixi.js';
 import {
   PixiStream, loadStartupAssets, preloadBackgroundAssets, type AssetLoadPlan,
-} from '@pixi-stream/asset-loader';
+} from 'pixi-stream';
 
 const manager = new PixiStream({ maxMemoryBytes: 64 * 1024 * 1024 });
 manager.register({ id: 'hero', src: '/hero.png', type: 'texture' });
@@ -107,8 +107,8 @@ start().catch(error => {
 ## Run and verify
 
 ```sh
-npx tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler main.ts
-npx vite
+bun run --bun tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler main.ts
+bun run --bun vite
 ```
 
 1. Open Vite's local URL. **Player ready** appears after the first texture loads.
@@ -130,6 +130,6 @@ Every successful `acquire` needs a matching `release`. Startup acquires one refe
 
 ## Troubleshooting
 
-- **npm returns 404 for a PixiStream package.** Install from the standalone archive produced by `npm run pack:library`. A plain workspace archive can require separate registry downloads.
+- **The installer returns 404 for a PixiStream package.** Install from the standalone archive produced by `bun run pack:library`. A plain workspace archive can require separate registry downloads.
 - **The browser reports a missing image.** Check the request URL in the Network panel. For this example, `public/hero.png` should open at `/hero.png`.
-- **TypeScript cannot resolve the package.** Use a module resolver that reads package exports, such as `bundler` for Vite. Run `npm ls @pixi-stream/asset-loader pixi.js` in the consuming project to check the installation and PixiJS version.
+- **TypeScript cannot resolve the package.** Use a module resolver that reads package exports, such as `bundler` for Vite. Run `bun pm ls` in the consuming project to check the installation and PixiJS version.

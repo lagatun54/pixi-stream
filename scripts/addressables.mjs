@@ -1,44 +1,53 @@
+import { loadSettings } from './asset-settings.mjs';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { extname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { extname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { groups } from '../src/addressableGroups.ts';
 import { prepareAssets, scanAssets, selectGroups } from './game-assets.mjs';
 
 const types = {
-  '.ktx2': 'image/ktx2', '.ktx': 'image/ktx', '.png': 'image/png',
+  '.glb': 'model/gltf-binary',
+  '.ktx2': 'image/ktx2', '.ktx': 'image/ktx', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif',
   '.flac': 'audio/flac', '.mp3': 'audio/mpeg', '.json': 'application/json',
 };
 
-export function buildGroups(mode, names, out = '.build/addressables') {
+export function catalogFiles(entries, frames, emit) {
+  const objects = new Map();
+  const files = entries.map(({ name, file, bytes, resolution }) => {
+    const frame = frames.get(name);
+    const source = frame?.file ?? file;
+    if (!objects.has(source)) {
+      const data = readFileSync(source);
+      const key = createHash('sha256').update(data).digest('hex').slice(0, 32) + extname(name);
+      emit(key, data);
+      objects.set(source, { key, fileBytes: data.length });
+    }
+    const { key, fileBytes } = objects.get(source);
+    const suffix = frame ? `#${frame.y},${frame.width},${frame.height}${frame.x ? ',' + frame.x : ''}` : '';
+    return { path: name, url: key + suffix, bytes, fileBytes, resolution };
+  });
+  return files;
+}
+
+export function buildGroups(mode, names, out = '.build/addressables', options = loadSettings()) {
   if (!['ktx2-flac', 'png-mp3'].includes(mode)) throw new Error('Unknown mode: ' + mode);
   const selected = selectGroups(names);
-  const sources = scanAssets(mode);
+  const sources = scanAssets(mode, undefined, options);
   return [...selected].map(group => {
-    const { entries, frames, fullDecoder } = prepareAssets(sources.filter(source => source.group === group));
+    const { entries, frames, fullDecoder } = prepareAssets(sources.filter(source => source.group === group), console.warn, options);
     if (!entries.length) throw new Error('Empty group: ' + group);
     const dir = join(out, mode, group);
     mkdirSync(dir, { recursive: true });
-    const objects = new Map();
-    const files = entries.map(({ name, file, bytes }) => {
-      const frame = frames.get(name);
-      const source = frame?.file ?? file;
-      if (!objects.has(source)) {
-        const data = readFileSync(source);
-        const key = createHash('sha256').update(data).digest('hex').slice(0, 32) + extname(name);
-        writeFileSync(join(dir, key), data);
-        objects.set(source, { key, fileBytes: data.length });
-      }
-      const { key, fileBytes } = objects.get(source);
-      const suffix = frame ? `#${frame.y},${frame.width},${frame.height}` : '';
-      return { path: name, url: key + suffix, bytes, fileBytes };
+    const keys = new Set();
+    const files = catalogFiles(entries, frames, (key, data) => {
+      keys.add(key);
+      writeFileSync(join(dir, key), data);
     });
     const catalogData = Buffer.from(JSON.stringify({ version: 1, mode, group, fullDecoder, files }) + '\n');
     const temp = join(dir, 'catalog.' + process.pid + '.tmp');
     writeFileSync(temp, catalogData);
     renameSync(temp, join(dir, 'catalog.json'));
-    const keys = new Set([...objects.values()].map(({ key }) => key));
     return { dir, catalogData, prefix: mode + '/' + group, keys: [...keys, 'catalog.json'] };
   });
 }
@@ -98,6 +107,6 @@ async function main() {
   finally { client.destroy(); }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (import.meta.main) {
   main().catch(error => { console.error(error.message); process.exitCode = 1; });
 }

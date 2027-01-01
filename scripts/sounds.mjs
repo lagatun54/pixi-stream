@@ -1,6 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
 import { effectIds, rate, renderEffect } from '../src/effects.mjs';
 
 function wave(id) {
@@ -23,7 +22,7 @@ function wave(id) {
   return wav;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (import.meta.main) {
   mkdirSync('assets/sounds', { recursive: true });
   for (const id of effectIds) writeFileSync(join('assets', id + '.wav'), wave(id));
 }

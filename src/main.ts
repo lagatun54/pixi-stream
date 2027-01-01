@@ -4,7 +4,7 @@ import { preloadSounds, setupSounds } from './sounds';
 import { GameFlow, type LoadCount } from './gameFlow';
 import { loadLevelAssets, preloadBackgroundAssets } from './levelLoader';
 import 'pixi.js/events';
-import { Application, Container, Sprite, Texture } from 'pixi.js';
+import { Application, Container, RendererType, Sprite, Texture } from 'pixi.js';
 import { MemoryChart } from './memoryChart';
 import { forceCanvas } from './renderer';
 import './style.css';
@@ -33,7 +33,7 @@ const soundCount = element('loader-sound-count');
 const texturePieces = loader.querySelectorAll('[data-loader-piece="textures"]');
 const soundPieces = loader.querySelectorAll('[data-loader-piece="sounds"]');
 const retry = element<HTMLButtonElement>('retry-level');
-const controls = ['game-actions', 'decor-control', 'touch-controls'].map(id => element(id));
+const controls = ['game-actions', 'decor-control', 'crystal-controls', 'touch-controls'].map(id => element(id));
 const app = new Application();
 const held = new Set<string>();
 let jumpQueued = false;
@@ -123,12 +123,20 @@ function renderBudget(): void {
 interface Platform { x: number; y: number; width: number; sprites: Sprite[] }
 interface Coin { sprite: Sprite; taken: boolean }
 
+let crystal: typeof import('./crystal') | undefined;
+
 void flow.start(async report => {
   const { audio, missingOptionalTextures } = await loadLevelAssets(manager, {
     loadCatalogs: () => loadGroups(manager),
     getSoundCount: () => sounds.size,
     preloadSounds,
     async initRenderer() {
+      if (!forceCanvas) {
+        crystal = await import('./crystal').catch(error => {
+          console.warn('3D unavailable', error);
+          return undefined;
+        });
+      }
       await app.init({
         autoStart: false, skipExtensionImports: true,
         preference: forceCanvas ? ['canvas'] : undefined,
@@ -188,6 +196,9 @@ function mountLevel(audio: Awaited<ReturnType<typeof loadLevelAssets>>['audio'],
   hero.eventMode = 'static';
   hero.cursor = 'pointer';
   const playSound = setupSounds(element('game-actions'), message, audio);
+  if (crystal && app.renderer.type === RendererType.WEBGL) {
+    crystal.setupCrystals(manager, background, app.ticker, message, loadWhilePaused, hero, () => playSound('sounds/coin'));
+  }
   const coins: Coin[] = [];
   let score = 0;
   function collect(coin: Coin): void {
@@ -222,7 +233,8 @@ function mountLevel(audio: Awaited<ReturnType<typeof loadLevelAssets>>['audio'],
   const addressables = element('addressables');
 
   function positionWorld(): void {
-    const hudHeight = 194 + addressables.offsetHeight;
+    const hudHeight = Math.max(194 + addressables.offsetHeight,
+      window.innerWidth < 1100 ? document.querySelector('.hud')!.getBoundingClientRect().bottom - 40 : 0);
     const availableHeight = Math.max(230, window.innerHeight - hudHeight);
     const scale = Math.min(window.innerWidth / WORLD_WIDTH, availableHeight / WORLD_HEIGHT, 1.3);
     world.scale.set(scale);
@@ -230,7 +242,7 @@ function mountLevel(audio: Awaited<ReturnType<typeof loadLevelAssets>>['audio'],
     tip.style.transform = `translate(${world.x + 24 * scale}px, ${world.y + 270 * scale}px) scale(${scale})`;
   }
   window.addEventListener('resize', positionWorld);
-  new ResizeObserver(positionWorld).observe(addressables);
+  new ResizeObserver(positionWorld).observe(document.querySelector('.hud')!);
   positionWorld();
 
   let verticalSpeed = 0;

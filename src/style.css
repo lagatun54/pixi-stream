@@ -111,8 +111,8 @@ button { border: 0; cursor: pointer; font: inherit; }
 .loader-progress-row progress::-moz-progress-bar { border-radius: inherit; background: var(--loader-blue); }
 #loader-sounds::-webkit-progress-value { background: var(--loader-gold-edge); }
 #loader-sounds::-moz-progress-bar { background: var(--loader-gold-edge); }
-#retry-level { margin: 12px 4px 4px; padding: 8px 14px; border-radius: 5px; background: var(--loader-blue-edge); color: #fff; font-weight: 700; }
-#retry-level:hover { background: var(--loader-ink); }
+#reset-bundle, #retry-level { margin: 12px 4px 4px; padding: 8px 14px; border-radius: 5px; background: var(--loader-blue-edge); color: #fff; font-weight: 700; }
+#reset-bundle:hover, #retry-level:hover { background: var(--loader-ink); }
 .level-loader[data-phase="failed"] .loader-stage { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .level-loader { transition: opacity var(--loader-reveal) linear, visibility 0s linear var(--loader-reveal); }
@@ -187,3 +187,11 @@ button { border: 0; cursor: pointer; font: inherit; }
   .sound-control select { flex-basis: 100%; }
   .budget-meta, .memory-breakdown { flex-wrap: wrap; }
 }
+#crystal-controls[hidden] { display:none }
+#crystal-controls { margin-top:8px; font-size:12px }
+#crystal-count { padding:6px 8px; background:#d5f5ee; color:#14695d; border-radius:7px }
+#crystal-controls button { padding:6px 9px }
+#crystal-controls button:not(:first-of-type) { color:#155f87; background:#e6f1f8 }
+
+#bundle-status { display:block; margin-top:5px; overflow-wrap:anywhere; color:#b7d2e3 }
+.level-loader:not([data-phase="failed"]) #reset-bundle { display:none }

@@ -47,9 +47,9 @@ export async function createDecoder(target: Target, binary: ArrayBuffer) {
 
   return (file: Uint8Array | ReturnType<typeof unpack>, frame?: number[]) => {
     const sheet = file instanceof Uint8Array ? unpack(file) : file;
-    const [y, width, height] = frame ?? [0, sheet.width, sheet.height];
-    if (frame && (frame.length !== 3 || !frame.every(Number.isInteger) || y < 0 || y % 4
-      || width < 1 || height < 1 || width > sheet.width || y + height > sheet.height)) {
+    const [y, width, height, x = 0] = frame ?? [0, sheet.width, sheet.height];
+    if (frame && (![3, 4].includes(frame.length) || x < 0 || x % 4 || !frame.every(Number.isInteger) || y < 0 || y % 4
+      || width < 1 || height < 1 || x + width > sheet.width || y + height > sheet.height)) {
       throw new Error('Invalid KTX2 frame');
     }
     const rowBytes = Math.ceil(width / 4) * 16;
@@ -62,7 +62,7 @@ export async function createDecoder(target: Target, binary: ArrayBuffer) {
     if (end > memory.buffer.byteLength) memory.grow(Math.ceil((end - memory.buffer.byteLength) / page));
 
     const input = new Uint8Array(memory.buffer, page, inputBytes);
-    for (let dest = 0, src = y / 4 * stride; dest < inputBytes; dest += rowBytes, src += stride) {
+    for (let dest = 0, src = y / 4 * stride + x * 4; dest < inputBytes; dest += rowBytes, src += stride) {
       input.set(sheet.data.subarray(src, src + rowBytes), dest);
     }
     const status = rgba ? run(width, height) : run(blocks);

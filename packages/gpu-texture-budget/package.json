@@ -27,7 +27,7 @@
     }
   },
   "scripts": {
-    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json"
+    "build": "bun -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && bun run --bun tsc -p tsconfig.json"
   },
   "devDependencies": {
     "pixi.js": "^8.21.0",

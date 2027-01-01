@@ -8,9 +8,10 @@ import test from 'node:test';
 import { S3Client } from '@aws-sdk/client-s3';
 import { fetchGroup } from '../src/addressables.ts';
 import { decor } from '../src/textureGroups.ts';
-import { buildGroups, destination, publish } from './addressables.mjs';
+import { buildGroups as buildWithSettings, destination, publish } from './addressables.mjs';
 import { addressablesSettings, loadAddressablesSettings, saveAddressablesSettings } from './addressables-settings.mjs';
 
+const buildGroups = (mode, groups, out) => buildWithSettings(mode, groups, out, { atlases: {}, sounds: {} });
 const mode = 'ktx2-flac';
 const target = destination('s3://game-example/brick/v1/');
 function output(t) {

@@ -4,31 +4,42 @@ Use the playable demo to watch how texture ownership, cache eviction and backgro
 
 ## Run locally
 
-Development and production builds require Node.js with Zstandard support in `node:zlib` (tested with 22.22.3), FFmpeg, and ffprobe. Automatic sample rate selection uses FFmpeg's `asdr` filter. The optional MP3 build requires libmp3lame.
-npm installs the Basis Universal encoder with the other dependencies.
+Development and production builds require Bun 1.5 or later, FFmpeg, and ffprobe. Automatic sample rate selection uses FFmpeg's `asdr` filter. The optional MP3 build requires libmp3lame.
+Bun installs the Basis Universal encoder with the other dependencies.
 
 ```sh
-npm ci
-npm run dev
+bun install --frozen-lockfile
+bun run dev
 ```
 
 Move with the arrow keys or **A** and **D**. Press **Space** to jump. Click a coin box to collect it directly. Use **+ Brick** to add a sprite that shares a texture, then **+ New color** to use a different texture. Watch the memory chart while you unload the color or reduce the budget.
 
 ## Build and preview
 
-`npm run build` clears `dist/` and builds the game with KTX2 and optimized FLAC. To deploy, publish `dist/index.html` and the entire `dist/assets/` directory, including the decoder licenses. The size report is written to `.build/sizes.json`. Run `npm run preview` to serve the production build.
+`bun run build` clears `dist/` and builds the game with KTX2 and optimized FLAC. To deploy, publish `dist/index.html` and the entire `dist/assets/` directory, including the decoder licenses. The size report is written to `.build/sizes.json`. Run `bun run preview` to serve the production build.
 
-`npm run build:compare` also builds a PNG and MP3 VBR V0 version in `.build/png-mp3` for comparison and for browsers without FLAC support. Run `npm run preview:png` to preview it.
+`bun run build:compare` also builds a PNG and MP3 VBR V0 version in `.build/png-mp3` for comparison and for browsers without FLAC support. Run `bun run preview:png` to preview it.
+
+### Standalone AOT server
+
+```sh
+bun run build:aot
+./.build/brick-quest
+```
+
+Open `http://127.0.0.1:4173`. Set `HOST` and `PORT` to change the listening address. On Windows, run `.build/brick-quest.exe`.
+
+The experimental [Bun AOT compiler](https://bun.com/docs/compiler/aot) compiles the HTTP server to machine code for the build machine's OS and architecture. The executable contains the Bun runtime and the browser build, including precompressed files. You can move it to another machine with the same OS and architecture and run it without installing Bun or Node.js. Any Addressables groups configured as remote are still fetched from their catalog URLs.
 
 In the size report, `totalBytes` is the sum of all file sizes before HTTP compression. `gzipBytes` counts the compressed sizes of gzipped files and the original sizes of files served as-is. Both totals include all renderers. `textures` counts local textures in the catalog, and `textureFiles` counts the files after packing. `transcoderBytes` totals the standalone decoder files. The main JavaScript bundle, including the PixiJS integration code, and license files count toward `otherBytes`.
 
 ## Gzip
 
-`npm run build` writes precompressed files to `.build/gzip/ktx2-flac/`. The comparison build uses `.build/gzip/png-mp3/`. Zopfli runs at build time. The script decompresses the result to verify it and reuses cached results for unchanged files. Textures, audio, and Zstandard files are served as-is.
+`bun run build` writes precompressed files to `.build/gzip/ktx2-flac/`. The comparison build uses `.build/gzip/png-mp3/`. Zopfli runs at build time. The script decompresses the result to verify it and reuses cached results for unchanged files. Textures, audio, and Zstandard files are served as-is.
 
-`npm run preview` serves precompressed files with `Content-Encoding: gzip` when the client accepts gzip. To deploy on Nginx, copy the contents of `.build/gzip/ktx2-flac/` over a copy of `dist/`, preserving the originals and directory structure. Enable `gzip_static on;` and `gzip_vary on;` in the site configuration. If your hosting service compresses responses, publish `dist/` on its own.
+`bun run preview` serves precompressed files with `Content-Encoding: gzip` when the client accepts gzip. To deploy on Nginx, copy the contents of `.build/gzip/ktx2-flac/` over a copy of `dist/`, preserving the originals and directory structure. Enable `gzip_static on;` and `gzip_vary on;` in the site configuration. If your hosting service compresses responses, publish `dist/` on its own.
 
-To package the game as a single file, run `npm run build:gzip`. This requires `tar` and creates `.build/brick-quest.tar.gz` from the original files without the duplicate `.gz` files. Extract the archive and serve its contents over HTTP.
+To package the game as a single file, run `bun run build:gzip`. This requires `tar` and creates `.build/brick-quest.tar.gz` from the original files without the duplicate `.gz` files. Extract the archive and serve its contents over HTTP.
 
 ## JavaScript size
 
@@ -40,7 +51,7 @@ With the `pixi-stream-textures` build condition, PixiStream uses `Loader` with f
 
 ## Canvas 2D
 
-PixiJS automatically selects Canvas 2D when WebGL and WebGPU are unavailable. To force Canvas 2D for testing, start `npm run preview` and add `?renderer=canvas` to the game URL, for example `http://localhost:4173/?renderer=canvas`.
+PixiJS automatically selects Canvas 2D when WebGL and WebGPU are unavailable. To force Canvas 2D for testing, start `bun run preview` and add `?renderer=canvas` to the game URL, for example `http://localhost:4173/?renderer=canvas`.
 
 In the main build, a Web Worker decodes sprites from the same KTX2 atlases to RGBA8. PixiJS receives the pixel array through `BufferImageSource`. The build can use these atlases without PNG duplicates. Canvas 2D uses four bytes per pixel, so the same memory budget may hold fewer textures than it would with BC7 or ASTC.
 
@@ -80,10 +91,10 @@ Put textures and sounds in `assets` and rebuild. The build uses a prebuilt KTX2 
 Vite automatically prepares FLAC files from audio in `assets` during development and builds. For standalone conversion, run the [audio tool](../scripts/audio.mjs) from the project root.
 
 ```sh
-npm run audio
-npm run audio -- "./game sounds" --out ./flac
-npm run audio -- assets/sounds/coin.wav --out ./flac --rate source
-npm run audio -- --help
+bun run audio
+bun run audio "./game sounds" --out ./flac
+bun run audio assets/sounds/coin.wav --out ./flac --rate source
+bun run audio --help
 ```
 
 With no arguments, the tool scans `assets` recursively and writes the results to `generated-audio`. When scanning directories, it recognizes WAV, AIFF, FLAC, MP3, AAC, M4A, OGG, Opus, and the other extensions listed in the help output. FFmpeg detects the format of a file passed directly. The tool uses the first audio track in the container.
@@ -100,4 +111,10 @@ The tool verifies the sample rate, channel count, and decoded FLAC hash against 
 
 If a file fails, the tool continues processing the rest and exits with a nonzero status. Its summary reports processed files, cache hits, errors, and the total size before and after conversion.
 
-Running `node scripts/sounds.mjs` regenerates and overwrites the game's three source WAV files.
+Running `bun scripts/sounds.mjs` regenerates and overwrites the game's three source WAV files.
+
+### 3D crystal
+
+On WebGL 2, Brick Quest displays a rotating crystal above the middle coin box. It uses `Models/crystal.glb` from the `extras` group. Rebuild that catalog after changing the model in Studio. Canvas mode and older catalogs without the model keep the 2D level.
+
+Use **+ Crystal** to add up to three crystals. Jump into one to select it and increment **Touches**. Land and jump again for another touch. Clicking or tapping selects a crystal without earning a touch. The selected crystal appears larger. **Remove** removes the selection and keeps the model cached. **Unload all** clears the crystals and releases the shared model. **Load** brings back the first crystal.

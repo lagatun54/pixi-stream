@@ -32,7 +32,7 @@ self.onmessage = async ({ data }: MessageEvent<{ id: number; target: Target; url
   try {
     decoder ??= download(modules[target]).then(bytes => createDecoder(target, decompress(new Uint8Array(bytes)).slice().buffer))
       .catch(error => { decoder = undefined; throw error; });
-    const [path, frame] = url.split('#');
+    const [path, frame] = url.split(/#(?=\d+,)/);
     const [decode, file] = await Promise.all([decoder, frame ? loadStrip(path) : download(path).then(bytes => new Uint8Array(bytes))]);
     const result = decode(file, frame?.split(',').map(Number));
     postMessage({ id, result }, { transfer: [result.pixels.buffer] });

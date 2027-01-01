@@ -1,5 +1,6 @@
+import { studioMiddleware } from './scripts/studio.mjs';
 import { readFileSync, statSync } from 'node:fs';
-import { basename, resolve } from 'node:path';
+import { basename, resolve, extname } from 'node:path';
 import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from 'vite';
 import { prepareAssets, scanAssets } from './scripts/game-assets.mjs';
 import { addressablesSettings, loadAddressablesSettings, saveAddressablesSettings } from './scripts/addressables-settings.mjs';
@@ -55,20 +56,27 @@ function assetCatalog(mode: string): Plugin {
       const { frames, fullDecoder: needsFullDecoder } = prepared;
       const entries = prepared.entries.filter(entry => !remote.has(entry.group));
       const catalogs = [...remote].map(group => ({
+        paths: sources.filter(source => source.group === group).map(source => source.name),
         group, mode, required: required.has(group), fullDecoder: needsFullDecoder,
         url: `${settings.url}/${mode}/${group}/catalog.json`,
       }));
       let setup = "import { textureLoader } from '@pixi-stream/gpu-texture-budget/texture-loader';";
       const parsers: string[] = [];
-      if (formats.has('.png')) parsers.push('loadTextures');
+      if (['.png', '.jpg', '.webp', '.avif'].some(ext => formats.has(ext))) {
+        if (mode === 'ktx2-flac') {
+          setup += "import { rasterAtlas } from '/src/rasterAtlas.ts';";
+        }
+        parsers.push('loadTextures');
+      }
       if (formats.has('.ktx')) parsers.push('loadKTX');
       if (needsFullDecoder) parsers.push('loadKTX2');
       if (parsers.length) setup += `import { ${parsers.join(',')} } from 'pixi.js';`;
-      if (formats.has('.ktx2') && (!needsFullDecoder || remote.size)) {
+      if (mode === 'ktx2-flac' && parsers.includes('loadTextures')) parsers.unshift('rasterAtlas');
+      if (formats.has('.ktx2')) {
         compressDecoders();
         setup += "import { compactKtx2 } from '/src/loadKtx2.ts';";
         if (needsFullDecoder) {
-          // A separate remote group may still contain compact atlas frames.
+          // A remote group or Studio bundle may still contain compact atlas frames.
           parsers.unshift("{...compactKtx2,id:'atlas',test:url=>url.includes('.ktx2#')}");
         } else parsers.push('compactKtx2');
         if (build) {
@@ -84,34 +92,45 @@ function assetCatalog(mode: string): Plugin {
       }
       setup += `textureLoader.parsers.splice(0, textureLoader.parsers.length, ${parsers.join(',')});`;
       const strips = new Map<string, number>();
-      const catalog = entries.map(({ name, file, bytes }) => {
+      const catalog = entries.map(({ name, file, bytes, resolution = 1 }) => {
         const frame = frames.get(name);
         if (!frame) {
-          return `{path:${JSON.stringify(name)},url:${url(file, basename(name))},bytes:${bytes},fileBytes:${statSync(file).size}}`;
+          return `{path:${JSON.stringify(name)},url:${url(file, basename(name))},bytes:${bytes},resolution:${resolution},fileBytes:${statSync(file).size}}`;
         }
         if (!strips.has(frame.file)) strips.set(frame.file, strips.size);
-        return `sprite(${JSON.stringify(name)},${strips.get(frame.file)},${frame.y},${frame.width},${frame.height})`;
+        return `sprite(${JSON.stringify(name)},${strips.get(frame.file)},${frame.y},${frame.width},${frame.height},${frame.x ?? 0},${resolution})`;
       });
       if (strips.size) {
-        const files = [...strips.keys()].map((file, i) => `[${url(file, 'strip-' + i + '.ktx2')},${statSync(file).size}]`);
+        const files = [...strips.keys()].map((file, i) => `[${url(file, 'strip-' + i + extname(file))},${statSync(file).size}]`);
         setup += `const strips = [${files.join(',')}];
-          function sprite(path, index, y, w, h) {
+          function sprite(path, index, y, w, h, x, resolution) {
             const [url, fileBytes] = strips[index];
-            return { path, url: url + '#' + [y,w,h].join(','), bytes: w*h*4, fileBytes };
+            return { path, url: url + '#' + (x ? [y,w,h,x] : [y,w,h]).join(','), bytes: w*h*4, resolution, fileBytes };
           }`;
       }
+      const label = [...formats].map(ext => ext.slice(1).toUpperCase()).join(' + ');
       return {
-        code: setup + `export const remote = ${catalogs.length ? JSON.stringify(catalogs) : 'undefined'};
+        code: setup + `export const assetLabel = ${JSON.stringify(label)};` + `export const remote = ${catalogs.length ? JSON.stringify(catalogs) : 'undefined'};
           export const soundIds = ${JSON.stringify(soundIds)};
+          export const fullDecoder = ${needsFullDecoder};
           export const assetMode = ${JSON.stringify(mode)};
           export const settingsEditor = ${build ? 'undefined' : JSON.stringify({
             endpoint: settingsEndpoint, url: settings.url, fromEnvironment: settings.fromEnvironment,
           })};
           export default [${catalog.join(',')}];`,
-        meta: { gameTextures: entries.filter(({ name }) => /\.(png|ktx2?)$/.test(name)).length },
+        meta: { gameTextures: entries.filter(({ name }) => /\.(png|jpg|webp|avif|ktx2?)$/.test(name)).length },
       };
     },
+    transformIndexHtml(html, context) {
+      return context.server && context.path !== '/studio.html'
+        ? html.replace('Kenney Brick Pack</a>', 'Kenney Brick Pack</a> · <a href="/studio.html">Asset Studio</a>')
+        : html;
+    },
     configureServer(server) {
+      server.middlewares.use('/__studio', studioMiddleware(() => {
+        const catalog = server.moduleGraph.getModuleById('\0' + id);
+        if (catalog) server.moduleGraph.invalidateModule(catalog);
+      }, () => settings.remoteGroups));
       server.middlewares.use(settingsEndpoint, async (request, response) => {
         const reply = (status: number, error?: string) => {
           response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -156,7 +175,7 @@ function assetCatalog(mode: string): Plugin {
     },
     configurePreviewServer(server) {
       server.middlewares.use((request, response, next) => {
-        if (/-[\w-]{8}\.(png|ktx2?|mp3|wav|flac|js|css|wasm|zst)$/i.test(request.url?.split('?')[0] ?? '')) {
+        if (/-[\w-]{8}\.(png|jpg|webp|avif|ktx2?|glb|mp3|wav|flac|js|css|wasm|zst)$/i.test(request.url?.split('?')[0] ?? '')) {
           response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         }
         next();
@@ -169,7 +188,7 @@ function assetCatalog(mode: string): Plugin {
 export default defineConfig(({ mode }) => ({
   base: './',
   resolve: { conditions: ['pixi-stream-textures', ...defaultClientConditions] },
-  optimizeDeps: { include: ['fzstd'] },
+  optimizeDeps: { include: ['fzstd', '@pixi/3d', '@pixi/3d/extras', 'mediabunny'] },
   plugins: [assetCatalog(mode), explicitPixiExtensions],
   build: {
     outDir: mode === 'png-mp3' ? '.build/png-mp3' : 'dist',

@@ -1,9 +1,10 @@
-import { assetMode, remote, settingsEditor, soundIds } from 'virtual:game-assets';
+import { assetLabel, remote, settingsEditor, soundIds } from 'virtual:game-assets';
 import { groupFor, groups } from './addressableGroups';
 import type { FileInfo } from './addressables';
 import { requiredStartupAssets } from './assetLoadPlan';
 
 interface GroupRow {
+  origin: HTMLElement;
   progress: HTMLProgressElement;
   status: HTMLElement;
   phase: HTMLElement;
@@ -25,7 +26,7 @@ const startupGroups = new Set(requiredStartupAssets(soundIds).map(groupFor));
 const editor = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ? settingsEditor : undefined;
 const choices: HTMLInputElement[] = [];
 panel.querySelector('#addressables-mode')!.textContent =
-  assetMode === 'png-mp3' ? 'PNG + MP3' : 'KTX2 + FLAC';
+  assetLabel;
 
 const rows = new Map<string, GroupRow>(groupNames.map(group => {
   const catalog = catalogs.get(group);
@@ -67,7 +68,7 @@ const rows = new Map<string, GroupRow>(groupNames.map(group => {
   }
   list.append(row);
   return [group, {
-    progress, status, phase, files: new Map(), loaded: new Set(), pending: new Map(),
+    origin, progress, status, phase, files: new Map(), loaded: new Set(), pending: new Map(),
     failed: new Set(), loadedBytes: 0, unknownSizes: 0,
   }];
 }));
@@ -105,7 +106,20 @@ export function trackAddressableFiles(files: FileInfo[]) {
     groupFiles.set(key, fileBytes ?? groupFiles.get(key));
     updated.add(group);
   }
-  for (const group of updated) renderRow(rows.get(group)!);
+  for (const group of updated) {
+    const row = rows.get(group)!;
+    const count = [...row.files.keys()].filter(key => key.startsWith('blob:')).length;
+    if (count) {
+      row.origin.textContent = count === row.files.size ? 'Archive' : 'Mixed';
+      row.origin.title = count + ' files from Studio bundle';
+      if (row.origin instanceof HTMLAnchorElement) {
+        row.origin.removeAttribute('aria-label');
+        if (count === row.files.size) row.origin.removeAttribute('href');
+        else row.origin.href = catalogs.get(group)!.url;
+      }
+    }
+    renderRow(row);
+  }
 }
 
 export async function trackAddressableLoad<T>(url: string, load: () => Promise<T>, size?: (asset: T) => number): Promise<T> {
@@ -202,4 +216,38 @@ if (editor && !editor.fromEnvironment) {
       save.disabled = false;
     }
   };
+}
+
+const bundleInput = panel.querySelector<HTMLInputElement>('#bundle-input')!;
+const bundleStatus = panel.querySelector('#bundle-status')!;
+const bundleUrl = new URL(location.href);
+const localFile = history.state?.studioBundle;
+export const bundleSource: File | string | null = bundleUrl.searchParams.get('bundle')
+  ?? (localFile instanceof File ? localFile : null);
+
+function restart(file?: File) {
+  bundleUrl.searchParams.delete('bundle');
+  history.replaceState({ ...history.state, studioBundle: file }, '', bundleUrl);
+  location.reload();
+}
+
+panel.querySelector<HTMLButtonElement>('#open-bundle')!.onclick = () => bundleInput.click();
+bundleInput.onchange = () => {
+  const file = bundleInput.files?.[0];
+  if (!file) return;
+  try { restart(file); }
+  catch (error) { bundleStatus.textContent = String(error); }
+};
+if (bundleSource !== null) {
+  for (const id of ['clear-bundle', 'reset-bundle']) {
+    const button = document.getElementById(id) as HTMLButtonElement;
+    button.hidden = false;
+    button.onclick = () => restart();
+  }
+  bundleStatus.textContent = 'Opening bundle…';
+}
+
+export function showBundle(name: string, count: number, size: number) {
+  bundleStatus.textContent = name + ' · ' + count + ' assets · ' + size.toLocaleString('en') + ' bytes';
+  panel.querySelector('#addressables-mode')!.textContent = 'Archive · ' + name;
 }

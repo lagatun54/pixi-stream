@@ -1,6 +1,6 @@
 # Testing PixiStream
 
-Run `npm ci` and `npm test` from the repository root with Node.js 22.22.3, FFmpeg and ffprobe installed. The audio tests exercise FLAC and MP3 conversion. Use an FFmpeg build with the `asdr` filter and libmp3lame.
+Run `bun install --frozen-lockfile` and `bun run test` from the repository root with Bun 1.5 or later, FFmpeg and ffprobe installed. The audio tests exercise FLAC and MP3 conversion. Use an FFmpeg build with the `asdr` filter and libmp3lame.
 
 The private test workspace builds the library packages in dependency order and imports them through their public exports. The root command also checks the demo's loading flow, asset formats and build tools.
 
@@ -17,8 +17,8 @@ The private test workspace builds the library packages in dependency order and i
 After editing a library package, rebuild it before running a test file directly. This example checks startup rollback and a background request shared with an active consumer.
 
 ```sh
-npm run build:library
-node --test packages/tests/asset-loader/plan.test.mjs
+bun run build:library
+bun test packages/tests/asset-loader/plan.test.mjs
 ```
 
-To verify the distribution outside the workspace, run `npm run pack:library` and install the archive in a clean Vite project. [Standalone example](../asset-loader/GETTING_STARTED.md)
+To verify the distribution outside the workspace, run `bun run pack:library` and install the archive in a clean Vite project. [Standalone example](../asset-loader/GETTING_STARTED.md)

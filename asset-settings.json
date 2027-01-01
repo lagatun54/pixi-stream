@@ -1,0 +1,10 @@
+{
+  "atlases": {},
+  "sounds": {},
+  "models": {
+    "Models/crystal.glb": {
+      "level": 100
+    }
+  },
+  "removedAtlases": []
+}

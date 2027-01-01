@@ -11,3 +11,5 @@ generated-textures/
 .env.local
 .env.*.local
 .addressables.local.json
+
+generated-models/

@@ -19,7 +19,7 @@ for (const mode of modes) {
   }] });
   const chunks = [];
   const gzip = gzipBuild(mode);
-  const sizes = { textures, textureFiles: 0, textureBytes: 0, audio: 0, audioBytes: 0, transcoderBytes: 0, otherBytes: 0, totalBytes: 0, gzipBytes: 0 };
+  const sizes = { textures, textureFiles: 0, textureBytes: 0, audio: 0, audioBytes: 0, models: 0, modelBytes: 0, transcoderBytes: 0, otherBytes: 0, totalBytes: 0, gzipBytes: 0 };
   for (const name of readdirSync(dir, { recursive: true })) {
     const file = statSync(join(dir, name));
     if (!file.isFile()) continue;
@@ -33,12 +33,15 @@ for (const mode of modes) {
         brotliBytes: brotliCompressSync(code).length,
       });
     } else sizes.gzipBytes += file.size;
-    if (/\.(png|ktx2?)$/.test(name)) {
+    if (/\.(png|jpg|webp|avif|ktx2?)$/.test(name)) {
       sizes.textureFiles++;
       sizes.textureBytes += file.size;
     } else if (/\.(flac|mp3)$/.test(name)) {
       sizes.audio++;
       sizes.audioBytes += file.size;
+    } else if (name.endsWith('.glb')) {
+      sizes.models++;
+      sizes.modelBytes += file.size;
     } else if (/(libktx-|uastc[_.]).*\.(js|wasm|zst)$/.test(name)) sizes.transcoderBytes += file.size;
     else sizes.otherBytes += file.size;
   }

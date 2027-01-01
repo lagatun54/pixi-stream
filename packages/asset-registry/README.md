@@ -33,6 +33,6 @@ registry.unregister('background'); // true
 
 Descriptors are frozen snapshots. Changes to the registration input or returned arrays cannot modify the registry. After `setState()`, call `get()` or `getAll()` again to obtain the current state; previously returned snapshots retain their old state. Removing and re-registering an ID creates a new entry at `registered`. Different IDs may reference the same URL.
 
-Tests live in `packages/tests/asset-registry` and run through the package's public exports with `npm test` from the repository root.
+Tests live in `packages/tests/asset-registry` and run through the package's public exports with `bun run test` from the repository root.
 
 Reference counting is provided separately by `@pixi-stream/reference-counting`. `addUnregisterGuard(guard)` registers a callback that may throw to prevent removal; this keeps removal policies outside the metadata registry.

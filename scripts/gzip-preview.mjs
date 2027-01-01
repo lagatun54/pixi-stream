@@ -1,7 +1,7 @@
 import { createReadStream, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 
-const types = {
+export const gzipContentTypes = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -29,7 +29,7 @@ export function gzipPreview(mode, dir) {
     const original = statSync(join(dir, name), { throwIfNoEntry: false });
     const gz = statSync(file, { throwIfNoEntry: false });
     if (!original?.isFile() || !gz?.isFile() || gz.mtimeMs < original.mtimeMs) return next();
-    res.setHeader('Content-Type', types[extname(name)]);
+    res.setHeader('Content-Type', gzipContentTypes[extname(name)]);
     res.setHeader('Content-Encoding', 'gzip');
     res.setHeader('Content-Length', gz.size);
     if (name === 'index.html') res.setHeader('Cache-Control', 'no-cache');

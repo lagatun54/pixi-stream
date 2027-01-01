@@ -4,13 +4,15 @@ PixiStream loads assets through PixiJS v8, tracks ownership, and evicts unused t
 
 ## Install in another project
 
-Use an ESM project with PixiJS `^8.21.0`. Place the standalone archive in your project and run the following command from that directory.
+Use an ESM project with PixiJS v8.
 
 ```sh
-npm install ./pixi-stream-asset-loader-0.1.0.tgz "pixi.js@^8.21.0"
+npm install pixi-stream "pixi.js@^8.21.0"
 ```
 
-Keep the archive alongside your lockfile for future installs. It includes TypeScript declarations and the registry, reference counting, and texture budget packages. Your app supplies PixiJS. To build the archive from the PixiStream repository, run `npm ci` and `npm run pack:library`, then copy the file from `.build/library/`.
+For a local archive, run `bun run pack:library` in the repository and install the resulting .tgz from .build/library. In the examples replace the module name with `@pixi-stream/asset-loader` for that archive.
+
+For coding agents, copy `node_modules/pixi-stream/SKILL.md` to `.agents/skills/pixi-stream/SKILL.md` in your project and reopen the agent. The skill describes scene ownership, cleanup and verification.
 
 ## Load in stages
 
@@ -23,7 +25,7 @@ The background queue loads one ID at a time, continues on errors and returns a m
 ## Manage individual assets
 
 ```ts
-import { PixiStream } from '@pixi-stream/asset-loader';
+import { PixiStream } from 'pixi-stream';
 import type { Texture } from 'pixi.js';
 
 const manager = new PixiStream({ maxMemoryBytes: 128 * 1024 * 1024 });
@@ -181,7 +183,7 @@ or tests pass an `AssetLoadAdapter` as the second constructor argument, or use
 object. Custom adapters may implement `unloadGpu` for GPU-only eviction and omit `unload` for load-only use; explicit unloading then rejects. Independent registries have independent manager state; the default
 adapter additionally benefits from PixiJS's global cache.
 
-Build and test from the repository root with `npm run build` and `npm test`.
+Build and test from the repository root with `bun run build` and `bun run test`.
 
 ## Diagnostics and potential leaks
 
@@ -200,7 +202,7 @@ await manager.acquire('level-1');
 
 console.log(manager.getStats());
 console.log(manager.getAssetInfo('level-1'));
-const onLeak = (asset: import('@pixi-stream/asset-loader').PotentialLeak) => {
+const onLeak = (asset: import('pixi-stream').PotentialLeak) => {
   console.warn('Potential leak:', asset.id, asset.heldForMs);
 };
 manager.on('potentialLeak', onLeak);

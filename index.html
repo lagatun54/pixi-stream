@@ -28,6 +28,15 @@
               <button type="submit" id="addressables-save">Save and reload</button>
             </div>
           </div>
+          <div class="addressables-settings">
+            <strong>Studio bundle</strong>
+            <div class="addressables-actions">
+              <input id="bundle-input" type="file" accept=".pixibundle" hidden />
+              <button type="button" id="open-bundle">Open .pixibundle and restart</button>
+              <button type="button" id="clear-bundle" hidden>Restart without bundle</button>
+            </div>
+            <span id="bundle-status" role="status"></span>
+          </div>
           <p id="addressables-settings-message" role="status"></p>
         </form>
       </details>
@@ -45,6 +54,13 @@
           <label for="decor">Decor</label>
           <select id="decor" disabled></select>
           <button type="button" id="next-decor" aria-label="Next decoration" disabled>→</button>
+        </div>
+        <div id="crystal-controls" class="game-actions" role="group" aria-label="3D crystals" hidden inert>
+          <strong id="crystal-count" aria-live="polite"></strong>
+          <span id="crystal-hits" aria-live="polite">Touches 0</span>
+          <button type="button" id="add-crystal">Load</button>
+          <button type="button" id="remove-crystal">Remove</button>
+          <button type="button" id="unload-crystals">Unload all</button>
         </div>
         <div class="game-status">
           <div id="game-message" class="game-message" role="status" hidden></div>
@@ -79,6 +95,7 @@
               <progress id="loader-sounds" value="0" max="1" aria-labelledby="loader-sounds-label"></progress>
             </div>
           </div>
+          <button id="reset-bundle" type="button" hidden>Start without bundle</button>
           <button id="retry-level" type="button" hidden>Retry</button>
         </div>
       </section>

@@ -33,4 +33,4 @@ rc.canUnload('background'); // true
 
 Creating a counter installs a removal guard in the registry. Direct `registry.unregister(id)` calls also throw while references are active. Re-registration and state changes preserve counts. After all references are released, removal and re-registration start at zero. Counters over the same registry share counts; different registries and different IDs have independent counts, even when URLs match.
 
-Run `npm test` from the repository root. Tests are in `packages/tests/reference-counting`.
+Run `bun run test` from the repository root. Tests are in `packages/tests/reference-counting`.

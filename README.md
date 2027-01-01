@@ -6,6 +6,9 @@
 
 <p align="center">
   <a href="packages/asset-loader/GETTING_STARTED.md">Getting started</a> ·
+  <a href="docs/getting-started-ru.md">Установка и запуск на русском</a> ·
+  <a href="docs/studio-ru.md">Редактор ресурсов</a> ·
+  <a href="docs/commands-ru.md">Справочник команд</a> ·
   <a href="packages/asset-loader/README.md">API reference</a> ·
   <a href="docs/brick-quest.md">Playable demo</a> ·
   <a href="docs/addressables.md">Addressables &amp; S3</a>
@@ -15,20 +18,30 @@ PixiStream lets you declare which assets a scene needs before its first frame, t
 
 ## Install
 
-Build the standalone archive from the repository root with Node.js 22.22.3 and npm.
+Install the library in your application.
 
 ```sh
-npm ci
-npm run pack:library
+npm install pixi-stream "pixi.js@^8.21.0"
+```
+
+Import from `pixi-stream`. To enable the [agent skill](skills/pixi-stream/SKILL.md), copy `node_modules/pixi-stream/SKILL.md` to `.agents/skills/pixi-stream/SKILL.md` in your project and restart your agent.
+
+### Local archive
+
+Build the standalone archive from the repository root with [Bun 1.5 or later](https://bun.com/docs/installation).
+
+```sh
+bun install --frozen-lockfile
+bun run pack:library
 ```
 
 Copy `.build/library/pixi-stream-asset-loader-0.1.0.tgz` into your app and run the following command there.
 
 ```sh
-npm install ./pixi-stream-asset-loader-0.1.0.tgz "pixi.js@^8.21.0"
+bun add ./pixi-stream-asset-loader-0.1.0.tgz "pixi.js@^8.21.0"
 ```
 
-The archive includes ES modules, TypeScript declarations and all three internal dependencies. PixiJS is shared with your app. Keep the archive alongside your lockfile for reproducible installs.
+Use `@pixi-stream/asset-loader` as the import name with the local archive. The archive includes ES modules, TypeScript declarations and all three internal dependencies. PixiJS is shared with your app. Keep the archive alongside your lockfile for reproducible installs.
 
 ## Load a scene
 
@@ -36,7 +49,7 @@ This example uses an existing PixiJS stage and two PNGs. The hero appears first.
 
 ```ts
 import { Sprite, type Container, type Texture } from 'pixi.js';
-import { PixiStream, loadStartupAssets, preloadBackgroundAssets } from '@pixi-stream/asset-loader';
+import { PixiStream, loadStartupAssets, preloadBackgroundAssets } from 'pixi-stream';
 
 const assets = new PixiStream({ maxMemoryBytes: 64 * 1024 * 1024 });
 assets.register({ id: 'hero', src: '/hero.png', type: 'texture' });
@@ -75,8 +88,8 @@ Call the returned `leaveScene` function when the scene ends. When a player reque
 The included platformer shows texture reuse and eviction in a live memory chart. Install FFmpeg and ffprobe for the demo, then run these commands from the repository root.
 
 ```sh
-npm ci
-npm run dev
+bun install --frozen-lockfile
+bun run dev
 ```
 
 Open the local URL printed by Vite. Try **+ Brick** to reuse a texture, **+ New color** to add a different one, then **− Unload color** to release it. Expand **Addressables** to see file sizes and load times.
@@ -94,12 +107,17 @@ Open the local URL printed by Vite. Try **+ Brick** to reuse a texture, **+ New 
 
 ## Development
 
+Follow the [spec-driven workflow](specs/README.md) for behavior changes. Define acceptance criteria before implementation and link each requirement to a named test or a manual check.
+
 | Command | Result |
 | --- | --- |
-| `npm run build:library` | Compile the four packages and their TypeScript declarations. |
-| `npm run pack:library` | Create the installable archive in `.build/library/`. |
-| `npm test` | Build the packages and run the [test suites](packages/tests/README.md). |
-| `npm run build` | Type-check the demo and build KTX2 + FLAC assets in `dist/`. |
-| `npm run preview` | Serve the production build locally. |
+| `bun run build:library` | Compile the four packages and their TypeScript declarations. |
+| `bun run pack:npm` | Create the npm release archive in `.build/library/`. |
+| `bun run pack:library` | Create the installable archive in `.build/library/`. |
+| `bun run spec:check` | Validate requirement IDs and test links. |
+| `bun run test` | Check specifications, build the packages and run the [test suites](packages/tests/README.md). |
+| `bun run build` | Type-check the demo and build KTX2 + FLAC assets in `dist/`. |
+| `bun run preview` | Serve the production build locally. |
+| `bun run build:aot` | Compile the Brick Quest HTTP server to native code and embed the production build in one executable. |
 
 The demo uses artwork from [Kenney Brick Pack](https://kenney.nl/assets/brick-pack) and [Khronos texture decoders](src/vendor/uastc/README.md).

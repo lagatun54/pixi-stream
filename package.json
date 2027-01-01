@@ -3,38 +3,53 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "bun@1.5.0",
+  "engines": {
+    "bun": ">=1.5.0"
+  },
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
-    "audio": "node scripts/audio.mjs",
-    "predev": "npm run build:library",
-    "dev": "vite --mode ktx2-flac --host 0.0.0.0",
-    "build": "npm run build:packages && node scripts/build.mjs",
-    "pack:library": "npm run build:library && node scripts/pack-library.mjs",
-    "build:gzip": "npm run build:packages && node scripts/build.mjs --archive",
-    "build:compare": "npm run build:packages && node scripts/build.mjs --compare",
-    "test": "npm run test -w @pixi-stream/tests && node --conditions=pixi-stream-textures --experimental-strip-types --test scripts/uastc.test.mjs scripts/texture-loader.test.mjs scripts/gzip.test.mjs scripts/addressables.test.mjs scripts/game-flow.test.mjs",
-    "preview": "vite preview --mode ktx2-flac",
-    "build:library": "npm run build -w @pixi-stream/asset-registry && npm run build -w @pixi-stream/reference-counting && npm run build -w @pixi-stream/gpu-texture-budget && npm run build -w @pixi-stream/asset-loader",
-    "build:packages": "npm run build:library && tsc --noEmit",
-    "preview:png": "vite preview --mode png-mp3",
-    "preview:ktx2": "vite preview --mode ktx2-flac",
-    "addressables:build": "node --experimental-strip-types scripts/addressables.mjs build",
-    "addressables:upload": "node --experimental-strip-types scripts/addressables.mjs upload"
+    "audio": "bun scripts/audio.mjs",
+    "audio:setup": "GOBIN=\"$PWD/.build/tools\" go install github.com/W-Floyd/go-mp3packer/cmd/mp3packer@v0.0.0-20260806230216-f063f91dcf92",
+    "bundle": "bun scripts/bundles.mjs",
+    "studio": "bun run build:library && VITE_ADDRESSABLES_URL= VITE_ADDRESSABLES_GROUPS= bun run --bun vite --mode ktx2-flac --host 127.0.0.1 --open /studio.html",
+    "dev": "bun run build:library && bun run --bun vite --mode ktx2-flac --host 0.0.0.0",
+    "build": "bun run build:packages && bun scripts/build.mjs",
+    "build:aot": "bun run build && bun compile scripts/serve-aot.mjs --root . --asset dist --asset .build/gzip/ktx2-flac --outfile .build/brick-quest",
+    "pack:npm": "bun run build:library && bun scripts/pack-library.mjs --npm",
+    "pack:library": "bun run build:library && bun scripts/pack-library.mjs",
+    "build:gzip": "bun run build:packages && bun scripts/build.mjs --archive",
+    "build:compare": "bun run build:packages && bun scripts/build.mjs --compare",
+    "spec:check": "bun scripts/check-specs.mjs",
+    "test": "bun run spec:check && bun run --filter @pixi-stream/tests test && bun --conditions=pixi-stream-textures test --isolate scripts",
+    "preview": "bun run --bun vite preview --mode ktx2-flac",
+    "build:library": "bun run --filter '@pixi-stream/*' --filter '!@pixi-stream/tests' build",
+    "build:packages": "bun run build:library && bun run --bun tsc --noEmit",
+    "preview:png": "bun run --bun vite preview --mode png-mp3",
+    "preview:ktx2": "bun run preview",
+    "addressables:build": "bun scripts/addressables.mjs build",
+    "addressables:upload": "bun scripts/addressables.mjs upload"
   },
   "dependencies": {
     "@pixi-stream/asset-loader": "0.1.0",
     "@pixi-stream/asset-registry": "0.1.0",
     "@pixi-stream/gpu-texture-budget": "0.1.0",
     "@pixi-stream/reference-counting": "0.1.0",
+    "@pixi/3d": "0.2.0",
     "fzstd": "0.1.1",
-    "pixi.js": "^8.21.0"
+    "pixi.js": "^8.24.0"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
     "@gfx/zopfli": "^1.0.15",
     "@gpu-tex-enc/basis": "1.16.4",
+    "assimpjs": "^0.0.10",
+    "gltfpack": "^1.3.0",
+    "mediabunny": "1.66.8",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
     "typescript": "^5.9.3",
     "vite": "^7.0.0"
   }

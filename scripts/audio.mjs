@@ -2,7 +2,6 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readSync, readdirSync, renameSync, statSync, unlinkSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const extensions = new Set([
@@ -23,9 +22,12 @@ const flac = ['-c:a', 'flac', '-compression_level', '12', '-metadata_header_padd
 const compact = ['-frame_size', '2560', '-exact_rice_parameters', '1'];
 const mp3 = ['-c:a', 'libmp3lame', '-q:a', '0'];
 
-function cacheKey(file, format, rate) {
+function cacheKey(file, format, rate, volume, level, quality) {
   const settings = format === 'mp3' ? mp3 : [rate, threshold, downsample, flac, compact];
   const hash = createHash('sha256').update(JSON.stringify(settings));
+  if (volume !== 100 || (format === 'mp3' ? quality !== 0 : level !== 12)) {
+    hash.update(JSON.stringify([volume, format === 'mp3' ? quality : level]));
+  }
   const buffer = Buffer.allocUnsafe(256 * 1024);
   const fd = openSync(file, 'r');
   try {
@@ -59,16 +61,17 @@ function ffmpeg(file, ...args) {
     '-map', '0:a:0', '-map_metadata', '-1', '-map_chapters', '-1', ...args], { encoding: 'utf8' });
 }
 
-function encode(file, output, format, stream, small) {
+function encode(file, output, format, stream, small, volume, level, quality) {
+  const gain = volume === 100 ? [] : ['volume=' + volume / 100];
   const temp = output + '.' + randomUUID() + '.tmp.' + format;
   mkdirSync(dirname(output), { recursive: true });
   try {
     if (format === 'mp3') {
-      ffmpeg(file, ...mp3, '-n', resolve(temp));
+      ffmpeg(file, ...(gain.length ? ['-af', gain[0]] : []), ...mp3.slice(0, -1), String(quality), '-n', resolve(temp));
     } else {
       const narrow = small || /^(u8|s16)p?$/.test(stream.sample_fmt);
-      const filter = small ? downsample : 'aformat=sample_fmts=' + (narrow ? 's16' : 's32');
-      ffmpeg(file, '-af', filter, ...flac, ...(small ? compact : []), '-n', resolve(temp));
+      const filter = [...gain, small ? downsample : 'aformat=sample_fmts=' + (narrow ? 's16' : 's32')].join(',');
+      ffmpeg(file, '-af', filter, ...flac.map(arg => arg === '12' ? String(level) : arg), ...(small ? compact : []), '-n', resolve(temp));
       const encoded = probe(temp);
       // The resampler can return no frames for clicks shorter than its filter window.
       if (!encoded.duration_ts) {
@@ -88,8 +91,8 @@ function encode(file, output, format, stream, small) {
   }
 }
 
-function convert(file, { root = 'assets', out = 'generated-audio', rate = 'auto', format = 'flac' }) {
-  const base = join(out, relative(root, file)) + '.' + cacheKey(file, format, rate);
+function convert(file, { root = 'assets', out = 'generated-audio', rate = 'auto', format = 'flac', volume = 100, level = 12, quality = 0 }) {
+  const base = join(out, relative(root, file)) + '.' + cacheKey(file, format, rate, volume, level, quality);
   const normal = base + '.' + format;
   const reduced = base + '.16k.flac';
   for (const output of format === 'flac' ? [reduced, normal] : [normal]) {
@@ -98,13 +101,13 @@ function convert(file, { root = 'assets', out = 'generated-audio', rate = 'auto'
   const stream = probe(file);
   const small = format === 'flac' && Number(stream.sample_rate) > 16000
     && (rate === '16000' || (rate === 'auto' && canDownsample(file, stream)));
-  if (small && encode(file, reduced, format, stream, true)) return { output: reduced, cached: false };
-  encode(file, normal, format, stream, false);
+  if (small && encode(file, reduced, format, stream, true, volume, level, quality)) return { output: reduced, cached: false };
+  encode(file, normal, format, stream, false, volume, level, quality);
   return { output: normal, cached: false };
 }
 
-export function gameAudio(file, format) {
-  return convert(file, { format }).output;
+export function gameAudio(file, format, settings) {
+  return convert(file, { ...settings, format }).output;
 }
 
 function* scan(dir, out) {
@@ -122,7 +125,7 @@ function main() {
     help: { type: 'boolean', short: 'h' },
   } });
   if (values.help) {
-    console.log(`npm run audio -- [file or directory] [--out directory] [--rate auto|source|16000]
+    console.log(`bun run audio [file or directory] [--out directory] [--rate auto|source|16000]
 By default, the tool scans assets recursively and writes the results to generated-audio.
 auto     downsample to 16 kHz if every channel has an SDR of at least ${threshold} dB
 source   keep the original sample rate
@@ -132,7 +135,7 @@ For a single file, FFmpeg detects the format.`);
     return;
   }
   if (positionals.length > 1 || !['auto', 'source', '16000'].includes(values.rate)) {
-    throw new Error('Invalid options. Run npm run audio -- --help');
+    throw new Error('Invalid options. Run bun run audio --help');
   }
   const input = resolve(positionals[0] ?? 'assets');
   const out = resolve(values.out);
@@ -159,7 +162,7 @@ For a single file, FFmpeg detects the format.`);
   if (errors) process.exitCode = 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (import.meta.main) {
   try { main(); }
   catch (error) { console.error(error.message); process.exitCode = 1; }
 }

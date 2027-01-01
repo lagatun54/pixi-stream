@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asset Studio · Pixi Stream</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/studio/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" fill="currentColor"><path d="M1 9 16 1l15 8-15 8zM1 16l5-3 10 5.5L26 13l5 3-15 8zM1 23l5-3 10 5.5L26 20l5 3-15 8z"/></svg>Pixi Stream</div>
+  <nav>
+    <button id="atlas"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Atlases</button>
+    <button id="sound"><svg viewBox="0 0 24 24"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/></svg>Sounds</button>
+    <button id="model"><svg viewBox="0 0 24 24"><path d="M12 2 22 7v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10"/></svg>3D Models</button>
+    <button id="audio-tools" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-14v8m4-6v4"/></svg>Audio</button>
+    <button id="video" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></svg>Video</button>
+    <button id="bundles" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v12h14V9M10 13h4"/></svg>Bundles</button>
+  </nav>
+  <div class="actions"><a href="/" target="_blank" rel="noopener">Open game ↗</a><button id="save" disabled><svg viewBox="0 0 24 24"><path d="M4 3h13l4 4v14H3V3zM8 3v6h8V3M8 21v-7h8v7"/></svg>Save</button></div>
+</header>
+<div id="status" role="status"></div>
+<main>
+  <aside><h2 id="library">Assets</h2><button id="create" hidden>＋ Create atlas</button><div id="model-import" hidden>
+      <button id="add-model">＋ Add model</button>
+      <button id="model-folder">Choose folder</button>
+      <input id="model-files" type="file" multiple hidden>
+      <input id="model-directory" type="file" webkitdirectory multiple hidden>
+      <p>Select one GLB, glTF, OBJ, or FBX model with its textures, MTL, and BIN files. Up to 64 MiB.</p>
+    </div><div id="list"></div>
+    <details id="deleted-groups" hidden><summary></summary><div></div></details>
+  </aside>
+  <section id="workspace">
+    <div class="heading"><h1 id="name"></h1><button id="delete-group" class="trash" aria-label="Delete atlas" title="Delete atlas" hidden></button><span id="info"></span></div>
+    <div class="panel">
+      <div class="bar"><strong id="previewTitle">Preview</strong><button id="reset-camera" hidden>Reset camera</button><select id="sheet" aria-label="Select atlas sheet" hidden></select></div>
+      <div id="preview"></div>
+      <div id="usage" hidden>
+        <div><strong id="percent"></strong><span id="dimensions"></span></div>
+        <progress max="100" aria-label="Atlas occupancy"></progress>
+        <label>Zoom <select id="zoom"><option value="0">Fit</option><option>25%</option><option>50%</option><option>100%</option><option>200%</option><option>400%</option><option>800%</option></select></label>
+      </div>
+      <div id="listen" hidden><audio controls></audio><button id="compare">Original</button><button id="audio-current" aria-haspopup="dialog">Compress audio</button></div>
+    </div>
+    <div id="selection">
+      <div class="heading"><h2>Group assets</h2><button id="append" hidden>＋ Add textures</button><button id="all"></button></div>
+      <div id="files"></div>
+      <details id="deleted-files" hidden><summary></summary><div></div></details>
+    </div>
+  </section>
+  <aside id="inspector">
+    <div class="heading"><h2 id="inspector-title">Settings</h2><button id="reset">Reset</button></div>
+    <form id="options"></form>
+    <div id="result" aria-live="polite"></div>
+    <p id="model-help" hidden>Drag to rotate and scroll to zoom. The camera view resets when you leave the preview.</p>
+    <p id="settings-help">Save these settings for the next game build. Studio preserves the original files.</p>
+  </aside>
+</main>
+<dialog id="audio-dialog" aria-labelledby="audio-title">
+  <div class="heading"><h2 id="audio-title">Audio tools</h2><button id="audio-close">Close</button></div>
+  <div id="audio-tasks" role="group" aria-label="Audio operation">
+    <button id="audio-compress" aria-pressed="true">Compress</button>
+    <button id="audio-convert" aria-pressed="false">Convert</button>
+    <button id="audio-trim" aria-pressed="false">Trim</button>
+  </div>
+  <div class="audio-grid">
+    <div class="audio-workspace">
+      <input id="audio-file" type="file" accept=".brpack,.wav,.flac,.mp3,.ogg,.opus,.m4a,.aac,.aif,.aiff,.webm,.weba" hidden>
+      <button id="audio-drop">
+        <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M2 14v4m6-10v16m6-13v10m6-19v28m6-24v20m6-16v12m6-16v20m6-13v6"/></svg>
+        Choose audio or drop a file here
+        <small>WAV, FLAC, MP3, M4A, AAC, Ogg, Opus, AIFF or WebM</small>
+      </button>
+      <div id="audio-preview" hidden>
+        <div class="heading"><strong id="audio-name"></strong><button id="audio-replace">Replace</button></div>
+        <div id="audio-choices" role="group" aria-label="Compare audio"></div>
+        <audio id="audio-player" controls preload="metadata" aria-label="Audio comparison"></audio>
+        <p id="audio-playback"></p>
+        <div class="heading" id="audio-output" hidden>
+          <strong id="audio-savings"></strong><a id="audio-download" hidden></a>
+        </div>
+      </div>
+      <details id="audio-trials" hidden>
+        <summary></summary>
+        <div></div>
+        <p>SDR compares decoded samples in the weakest channel. Higher values mean a closer signal. Listen for changes in detail and clarity.</p>
+      </details>
+    </div>
+    <div class="audio-options">
+      <fieldset id="audio-settings">
+        <div id="audio-trim-fields" hidden>
+          <label>Start (s)<input id="audio-from" type="number" min="0" step="any" value="0" required></label>
+          <label>End (s)<input id="audio-to" type="number" min="0" step="any" placeholder="End of file"></label>
+          <output id="audio-length" for="audio-from audio-to"></output>
+          <button type="button" id="audio-preview-trim">Play selection</button>
+        </div>
+        <label id="audio-method-field">Compression method
+          <select id="audio-mode">
+            <option value="smart">Smart · Keep bitrate</option>
+            <option value="adaptive">Adaptive · Lower bitrate</option>
+            <option value="compatible">Compatibility · MP3</option>
+            <option value="mp3">MP3</option>
+            <option value="aac">M4A · AAC-LC</option>
+            <option value="frames">MP3 frames only</option>
+            <option value="clean">Optimize · No re-encoding</option>
+          </select>
+        </label>
+        <label id="audio-format-field" hidden>Output format
+          <select id="audio-format">
+            <option value="mp3">MP3</option>
+            <option value="aac">M4A · AAC-LC</option>
+          </select>
+        </label>
+        <div id="audio-control" role="group" aria-label="Encoding target" hidden>
+          <button type="button" id="audio-by-bitrate">Bitrate</button>
+          <button type="button" id="audio-by-quality">Quality (VBR)</button>
+        </div>
+        <label id="audio-mp3-bitrate-field" hidden>Constant bitrate (kbps)
+          <select id="audio-mp3-kbps"></select>
+        </label>
+        <label id="audio-bitrate-field" hidden>Target bitrate (kbps)
+          <input id="audio-kbps" type="number" min="16" max="320" step="1" value="128" required>
+        </label>
+        <label id="audio-quality-field" hidden>Quality <output id="audio-level" for="audio-quality">Q2</output>
+          <input id="audio-quality" type="range" min="0" max="9" value="2" aria-label="Quality level" aria-describedby="audio-help">
+          <span class="heading"><small>Q0 · Best quality</small><small>Q9 · Smaller file</small></span>
+        </label>
+        <p id="audio-help"></p>
+        <label id="audio-rate-field" hidden>Sample rate
+          <select id="audio-rate">
+            <option value="0">Auto · 44.1 or 48 kHz</option>
+            <option value="48000">48 kHz</option>
+            <option value="44100">44.1 kHz</option>
+            <option value="32000">32 kHz</option>
+            <option value="24000">24 kHz</option>
+            <option value="16000">16 kHz</option>
+          </select>
+        </label>
+        <label id="audio-mono-field" hidden><input type="checkbox" id="audio-mono">Mix to mono</label>
+      </fieldset>
+      <button id="audio-start" disabled>Compress audio</button>
+      <button id="audio-cancel" hidden>Cancel</button>
+      <progress id="audio-progress" aria-label="Processing audio" hidden></progress>
+      <div id="audio-status" role="status"></div>
+    </div>
+  </div>
+  <p>Processed by FFmpeg on this computer. Mono or stereo · up to 64 MiB and 10 minutes. Your original and project settings stay unchanged.</p>
+</dialog>
+<dialog id="video-dialog" aria-labelledby="video-title">
+  <div class="heading"><h2 id="video-title">Video compressor</h2><button id="video-close">Close</button></div>
+  <div id="video-tasks" role="group" aria-label="Export mode">
+    <button data-task="compress" aria-pressed="true">Compress</button>
+    <button data-task="silent" aria-pressed="false">Remove audio</button>
+    <button data-task="extract" aria-pressed="false">Extract audio</button>
+  </div>
+  <input id="video-file" type="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" hidden>
+  <button id="video-drop">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
+    Choose a video or drop it here
+    <small>MP4, MOV or WebM</small>
+  </button>
+  <div id="video-preview" hidden>
+    <div class="bar"><strong id="video-name"></strong><button id="video-change">Replace</button></div>
+    <video controls playsinline preload="metadata" aria-label="Video preview"></video>
+    <audio id="video-track" controls preload="metadata" aria-label="Extracted audio" hidden></audio>
+    <div class="bar"><span id="video-info"></span><button id="video-compare" hidden>Show original</button></div>
+  </div>
+  <p id="video-track-help" hidden></p>
+  <form id="video-form"><fieldset id="video-settings">
+    <div class="video-controls">
+      <label>Compression profile
+        <select id="video-preset">
+          <option value="auto">Auto · Adapt to device</option>
+          <option value="light">Light · 480p / 24 fps</option>
+          <option value="balanced">Balanced · 720p / 30 fps</option>
+          <option value="quality">High quality · 1080p / 30 fps</option>
+        </select>
+      </label>
+      <label>Rate control
+        <select id="video-mode">
+          <option value="auto">Auto bitrate</option>
+          <option value="variable">Variable bitrate (VBR)</option>
+          <option value="constant">Constant bitrate (CBR)</option>
+          <option value="size">File size limit</option>
+          <option value="quality">Quality level</option>
+        </select>
+      </label>
+    </div>
+    <div id="video-rate" hidden>
+      <label>Video bitrate (kbps)<input id="video-kbps" type="number" min="32" max="50000" value="1200" required></label>
+      <input id="video-slider" aria-label="Video bitrate in kbps" type="range" min="0" max="1000" step="1" value="493">
+    </div>
+    <label id="video-cap" hidden>File size limit (MiB)<input id="video-mib" type="number" min="0.05" max="128" step="0.01" value="1" required></label>
+    <label id="video-level" hidden>Quality <output id="video-quality-value" for="video-quality">60%</output>
+      <input id="video-quality" type="range" min="0" max="100" value="60">
+    </label>
+    <p id="video-hint"></p>
+    <details id="video-more">
+      <summary>Codec, resolution, audio and trim</summary>
+      <div class="video-controls">
+        <label>Video codec
+          <select id="video-codec">
+            <option value="auto">Auto · MP4 first</option>
+            <option value="avc">H.264 · MP4</option>
+            <option value="hevc">HEVC · MP4</option>
+            <option value="vp8">VP8 · WebM</option>
+            <option value="vp9">VP9 · WebM</option>
+            <option value="av1">AV1 · WebM</option>
+          </select>
+        </label>
+        <label>Max resolution
+          <select id="video-resolution">
+            <option value="">From profile</option>
+            <option value="240">240p</option><option value="360">360p</option><option value="480">480p</option>
+            <option value="540">540p</option><option value="720">720p</option><option value="1080">1080p</option>
+            <option value="1440">1440p</option><option value="2160">2160p</option>
+          </select>
+        </label>
+        <label>Max frame rate (fps)<input id="video-fps" type="number" min="1" max="60" placeholder="From profile"></label>
+        <label>Keyframe interval (s)<input id="video-key" type="number" min="1" max="30" value="5" required></label>
+        <label>Audio bitrate
+          <select id="video-audio">
+            <option value="auto">Auto · Keep audio</option>
+            <option value="mute">Remove audio</option>
+            <option value="32">32 kbps</option><option value="48">48 kbps</option><option value="64">64 kbps</option>
+            <option value="96">96 kbps</option><option value="128">128 kbps</option><option value="192">192 kbps</option>
+            <option value="256">256 kbps</option>
+          </select>
+        </label>
+        <label class="line"><input id="video-mono" type="checkbox">Mix to mono</label>
+        <label>Start (s)<input id="video-from" type="number" min="0" step="0.01" placeholder="0"></label>
+        <label>End (s)<input id="video-to" type="number" min="0.01" step="0.01" placeholder="Full length"></label>
+      </div>
+    </details>
+  </fieldset></form>
+  <div id="video-actions">
+    <button id="video-reset">Reset settings</button>
+    <button id="video-start" disabled>Compress</button>
+    <button id="video-stop" hidden>Cancel</button>
+  </div>
+  <progress id="video-progress" max="100" aria-label="Compression progress" hidden></progress>
+  <div class="heading">
+    <span id="video-status" role="status"></span>
+    <button id="video-to-audio" hidden>Open in Audio</button>
+    <a id="video-download" hidden></a>
+  </div>
+  <p>Processed locally in this browser. Exports up to 128 MiB. Codec support varies by browser. Your original stays on disk.</p>
+</dialog>
+<dialog id="bundle-dialog" aria-labelledby="bundle-title">
+  <div class="heading"><h2 id="bundle-title">Bundles</h2><button id="bundle-close" aria-label="Close">Close</button></div>
+  <div class="bundle-fields">
+    <label>Bundle<select id="bundle-list"></select></label>
+    <label>Name<input id="bundle-name" maxlength="48" placeholder="For example, Level 1"></label>
+  </div>
+  <div class="heading"><strong id="bundle-count"></strong><button id="bundle-all"></button></div>
+  <div id="bundle-items"></div>
+  <div class="heading">
+    <select id="bundle-mode" aria-label="Build mode"><option value="ktx2-flac">Default · KTX2 / FLAC</option><option value="png-mp3">Comparison · PNG / MP3</option></select>
+    <button id="bundle-download">Download .pixibundle</button>
+  </div>
+  <p>The bundle contains a catalog and the selected assets using the current settings. After applying changes, click Save in Studio.</p>
+  <div id="bundle-status" role="status"></div>
+  <div class="heading"><button id="bundle-delete">Delete bundle</button><button id="bundle-apply">Apply</button></div>
+</dialog>
+<template id="trash-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></template>
+<dialog id="delete-dialog" aria-labelledby="delete-title">
+  <h2 id="delete-title"></h2>
+  <p id="delete-description"></p>
+  <p>The files will stay on disk. You can restore the atlas from Deleted atlases.</p>
+  <form method="dialog" class="actions"><button value="cancel" autofocus>Cancel</button><button value="delete" id="delete-confirm">Delete atlas</button></form>
+</dialog>
+<dialog id="importer" aria-labelledby="import-title">
+  <form id="import-form">
+    <h2 id="import-title">Create atlas</h2>
+    <label id="name-field">Atlas name
+      <input id="atlas-name" required maxlength="48" placeholder="For example, Forest" autocomplete="off">
+    </label>
+    <input id="pick" type="file" accept=".png,.jpg,.jpeg,.webp,.avif,image/jpeg,image/png,image/webp,image/avif" multiple hidden>
+    <input id="folder" type="file" webkitdirectory multiple hidden>
+    <button id="drop" type="button">
+      <strong>Choose files or drop a folder here</strong>
+      <span>PNG, JPG/JPEG, WebP, AVIF · up to 64 MiB per import</span>
+    </button>
+    <button type="button" id="browse-folder">Choose a folder with subfolders</button>
+    <div id="pending"></div>
+    <p id="import-info">Studio saves PNG copies in assets/Atlases. Duplicates keep their names and share one frame on the sheet.</p>
+    <div class="error" id="import-error" role="alert"></div>
+    <div class="actions"><button id="cancel" type="button">Cancel</button><button id="confirm" disabled>Create</button></div>
+  </form>
+</dialog>
+<script type="module" src="/studio/main.js"></script>
+</body>
+</html>

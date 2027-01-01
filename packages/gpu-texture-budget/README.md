@@ -85,10 +85,10 @@ The estimate uses `pixelWidth` and `pixelHeight`, because PixiJS `width` and `he
 
 ## Tests in this repository
 
-Tests live in the separate `packages/tests/gpu-texture-budget` section. Run `npm test` from the repository root to build this package and run the tests against its public exports.
+Tests live in the separate `packages/tests/gpu-texture-budget` section. Run `bun run test` from the repository root to build this package and run the tests against its public exports.
 
 ## Demo in this repository
 
-Run `npm install` and `npm run dev`, then open the local Vite page. The playable Brick Quest scene loads PNG or KTX2 textures from `assets/Default` through one `PixiStream` with a resizable cache. Arrow keys or A/D move the character; Space jumps; coin boxes can also be clicked. **+ Brick** creates another sprite sharing the blue brick texture. **+ New color** loads another texture source and creates a sprite. **− Unload color** destroys that sprite and releases the source. Collecting all coin boxes destroys their sprites and unloads their shared source.
+Run `bun install --frozen-lockfile` and `bun run dev`, then open the local Vite page. The playable Brick Quest scene loads PNG or KTX2 textures from `assets/Default` through one `PixiStream` with a resizable cache. Arrow keys or A/D move the character; Space jumps; coin boxes can also be clicked. **+ Brick** creates another sprite sharing the blue brick texture. **+ New color** loads another texture source and creates a sprite. **− Unload color** destroys that sprite and releases the source. Collecting all coin boxes destroys their sprites and unloads their shared source.
 
 The scene records a 30-second time series every 100 ms and immediately after object, asset, or limit changes. The package estimates texture storage. The demo adds a separate drawing-data estimate of 108 bytes per batched Sprite quad (4 vertices × 6 float32 slots plus 6 uint16 indices). The blue line and headline value show texture bytes plus this quad payload; the dashed orange line is the demo's combined limit; the green line is the number of live Sprite objects (right axis). The quad figure excludes JS object overhead and spare or pooled GPU buffers, so this remains an estimate rather than a measurement of all allocated memory.
